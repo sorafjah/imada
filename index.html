@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>いまだ！タッチ</title>
+<meta name="description" content="ちょうど いい タイミングで タッチする ゲーム。メーター・ぐるぐる・しんごう・すうじ・でてきた。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff7e8; --ink:#2b2b2b; --sub:#6b6256; --line:#eadcc4;
+  --accent:#ff8a1f; --accent-d:#d96a00;
+  --p0:#e5484d; --p0-l:#ffe3e3; --p1:#2f6fde; --p1-l:#dfeaff;
+  --ok:#e03131; --ng:#1c6fd1;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:'BIZ UDPGothic','Hiragino Kaku Gothic ProN','Meiryo',sans-serif;
+  background:var(--bg); color:var(--ink); overflow:hidden;
+  user-select:none; -webkit-user-select:none; touch-action:manipulation;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;min-height:44px;min-width:44px}
+.emo,.emoji{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+
+/* ===== スタート ===== */
+#start{overflow-y:auto;align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px 28px}
+.wrap{width:100%;max-width:820px}
+h1{margin:6px 0 2px;text-align:center;font-size:clamp(34px,7vw,60px);letter-spacing:.06em}
+h1 .q{color:var(--accent)}
+.lead{text-align:center;color:var(--sub);margin:0 0 14px;font-size:clamp(15px,2.4vw,19px)}
+.sec{background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px 14px 14px;margin:10px 0}
+.sec h2{font-size:clamp(17px,2.6vw,21px);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.sec h2 small{font-weight:400;color:var(--sub);font-size:.8em}
+.seg{display:flex;gap:10px;flex-wrap:wrap}
+.seg button,.chips button{
+  flex:1 1 0; min-height:56px; border-radius:14px; border:3px solid var(--line);
+  background:#fffdf8; font-size:clamp(17px,2.6vw,22px); font-weight:700; padding:6px 10px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.seg button .s{display:block;font-size:.68em;font-weight:400;color:var(--sub)}
+.seg button.sel{border-color:var(--accent);background:#fff0de;box-shadow:inset 0 0 0 2px var(--accent)}
+.seg button.sel::before{content:'✓';color:var(--accent-d);font-weight:700}
+.seg .col{display:flex;flex-direction:column;line-height:1.2}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.chips button{justify-content:flex-start;padding-left:12px;white-space:nowrap;font-size:clamp(15px,2.1vw,19px)}
+.chips button .emo{font-size:1.25em}
+.chips button.sel{border-color:#2f9e44;background:#ebfbee}
+.chips button:not(.sel){opacity:.55}
+.chips button:not(.sel) .emo{filter:grayscale(1)}
+.chipnote{margin:8px 0 0;color:var(--sub);font-size:15px}
+.toggles{display:flex;gap:10px;flex-wrap:wrap}
+.toggles button{flex:1 1 160px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:#fffdf8;font-size:17px}
+.toggles button.sel{border-color:#2f9e44;background:#ebfbee}
+#goBtn{
+  display:block;width:100%;margin:16px 0 6px;min-height:76px;border:none;border-radius:20px;
+  background:var(--accent);color:#fff;font-size:clamp(26px,4.4vw,36px);font-weight:700;letter-spacing:.1em;
+  box-shadow:0 6px 0 var(--accent-d);
+}
+#goBtn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--accent-d)}
+#bestLine{text-align:center;color:var(--sub);min-height:1.4em;margin:6px 0 0}
+
+/* ===== ゲーム ===== */
+#game{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#game.p0{background:linear-gradient(var(--p0-l),var(--bg) 40%)}
+#game.p1{background:linear-gradient(var(--p1-l),var(--bg) 40%)}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.top .quit{border:2px solid var(--line);background:#fff;border-radius:12px;font-size:16px;padding:4px 12px;font-weight:700}
+.ptag{font-weight:700;font-size:clamp(16px,2.4vw,20px);padding:6px 14px;border-radius:999px;color:#fff;white-space:nowrap}
+.ptag.p0{background:var(--p0)} .ptag.p1{background:var(--p1)}
+.ptag.solo{background:#8a7a64}
+.status{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px;font-weight:700;font-size:clamp(15px,2.2vw,19px);min-width:0}
+.prog{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.prog .who{padding:2px 8px;border-radius:8px}
+.prog .who.act.p0{background:var(--p0);color:#fff}
+.prog .who.act.p1{background:var(--p1);color:#fff}
+.dots{display:flex;gap:4px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#e3d7c3;display:block}
+.dots i.done{background:#f0b45a}
+.dots i.good{background:#2f9e44}
+.timer{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tbar{width:clamp(90px,22vw,260px);height:14px;border-radius:7px;background:#eadcc4;overflow:hidden}
+.tbar b{display:block;height:100%;background:#2f9e44;transition:width .2s linear}
+.tbar b.low{background:var(--ok)}
+.qrow{display:flex;align-items:center;justify-content:center;gap:12px;padding:2px 14px 8px;min-height:64px}
+#qtext{font-size:clamp(24px,5vmin,48px);font-weight:700;text-align:center;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+#qtext .em{color:var(--accent-d)}
+#qtext .pr{color:var(--ok);display:inline-block;animation:pop .3s ease-out}
+.say{flex:none;width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:26px;display:flex;align-items:center;justify-content:center}
+#stage{flex:1;min-height:0;position:relative;margin:4px 14px 14px;border-radius:24px;background:#fff;border:3px solid var(--line);box-shadow:0 5px 0 #dfceb2;cursor:pointer;touch-action:none;overflow:hidden}
+#stage:active{box-shadow:0 2px 0 #dfceb2;transform:translateY(3px)}
+#stageSvg{position:absolute;inset:0;width:100%;height:100%}
+.fbt{display:inline-block;animation:pop .3s ease-out;font-size:1.15em}
+.fbt.perfect{color:var(--ok)} .fbt.good{color:#e67700} .fbt.miss{color:var(--ng)}
+#stage.ready #stageSvg{opacity:.45}
+.tapnote{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#b3a790;font-size:clamp(14px,2vw,18px);pointer-events:none}
+#stage.ready .tapnote{color:#8a7a64;font-size:clamp(22px,4vmin,34px);font-weight:700;bottom:auto;top:12px}
+#qtext .emo{font-size:1.15em}
+.dots i.great{background:#e03131}
+/* ===== 重ね表示 ===== */
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(40,30,20,.45);z-index:20;padding:16px}
+.ov.on{display:flex}
+.box{background:#fff;border-radius:22px;padding:22px 22px 18px;width:min(560px,100%);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.box h3{font-size:clamp(24px,4.4vw,34px);margin:4px 0 12px}
+.box p{font-size:clamp(17px,2.6vw,21px);margin:6px 0 14px;color:var(--sub)}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btns button{flex:1 1 140px;min-height:60px;border-radius:16px;border:none;font-size:clamp(19px,3vw,24px);font-weight:700}
+.b-main{background:var(--accent);color:#fff;box-shadow:0 4px 0 var(--accent-d)}
+.b-sub{background:#f1e8da;box-shadow:0 4px 0 #d8c9b1}
+.b-p0{background:var(--p0);color:#fff;box-shadow:0 4px 0 #a32b2f}
+.b-p1{background:var(--p1);color:#fff;box-shadow:0 4px 0 #1d4aa0}
+#banner{position:fixed;left:0;right:0;top:40%;transform:translateY(-50%);display:none;justify-content:center;z-index:15;pointer-events:none}
+#banner.on{display:flex;animation:pop .3s ease-out}
+#banner span{color:#fff;font-weight:700;font-size:clamp(32px,7vw,64px);padding:14px 40px;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+
+/* ===== けっか ===== */
+#result{align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#result .box{width:min(760px,100%)}
+.res{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:6px 0 16px}
+.rcard{flex:1 1 240px;border-radius:18px;padding:14px;border:3px solid var(--line);background:#fffdf8}
+.rcard.p0{border-color:var(--p0)} .rcard.p1{border-color:var(--p1)}
+.rcard .nm{font-weight:700;font-size:22px}
+.rcard .big{font-size:clamp(40px,8vw,64px);font-weight:700;line-height:1.1;margin:6px 0}
+.rcard .big small{font-size:.4em}
+.rcard .stars{font-size:clamp(30px,6vw,44px);color:#f5b400;letter-spacing:.08em}
+.rcard .stars .off{color:#e6dccb}
+.rcard .det{color:var(--sub);font-size:17px;margin-top:4px}
+.rcard .newb{display:inline-block;margin-top:6px;background:#2f9e44;color:#fff;border-radius:999px;padding:2px 12px;font-weight:700}
+
+@media (max-width:560px){
+  .seg button{position:relative;word-break:keep-all;font-size:16px;padding:6px 6px}
+  .seg button.sel::before{position:absolute;left:6px;top:3px;font-size:12px}
+  .seg button .s{font-size:.72em}
+  .top{padding:6px 8px;gap:6px}
+  .ptag{display:none}
+  .top .quit{padding:4px 8px}
+  .dots{display:none}
+  .say{width:48px;height:48px;font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== スタート画面 ===== -->
+<section id="start" class="screen on">
+  <div class="wrap">
+    <h1>いまだ<span class="q">！</span>タッチ</h1>
+    <p class="lead">ちょうど いい ときに タッチしよう</p>
+
+    <div class="sec">
+      <h2>だれが あそぶ？</h2>
+      <div class="seg" data-key="mode">
+        <button data-v="solo"><span class="emo">🙋</span>ひとりで</button>
+        <button data-v="duo"><span class="emo">🤝</span>ふたりで こうたい</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>おだい <small>（タップで オン・オフ）</small></h2>
+      <div class="chips" id="chips"></div>
+      <p class="chipnote" id="chipnote"></p>
+    </div>
+
+    <div class="sec">
+      <h2>むずかしさ</h2>
+      <div class="seg" data-key="diff">
+        <button data-v="easy"><span class="col">やさしい<span class="s">ゆっくり・ひかって おしえる</span></span></button>
+        <button data-v="normal"><span class="col">ふつう<span class="s">ふつうの はやさ</span></span></button>
+        <button data-v="hard"><span class="col">むずかしい<span class="s">はやい・ひっかけ あり</span></span></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>あそびかた</h2>
+      <div class="seg" data-key="play">
+        <button data-v="q10"><span class="col">10かい<span class="s">なんかい せいこう？</span></span></button>
+        <button data-v="t60"><span class="col">60びょう<span class="s">なんかい できるかな</span></span></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>せってい</h2>
+      <div class="toggles">
+        <button id="tgSpeak">🔊 おだいを よみあげる</button>
+        <button id="tgSound">🎵 こうかおん</button>
+      </div>
+    </div>
+
+    <button id="goBtn">はじめる</button>
+    <p id="bestLine"></p>
+  </div>
+</section>
+
+<!-- ===== ゲーム画面 ===== -->
+<section id="game" class="screen">
+  <div class="top">
+    <button class="quit" id="quitBtn">✕ やめる</button>
+    <span class="ptag solo" id="ptag">ひとり</span>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="qrow">
+    <button class="say" id="sayBtn" aria-label="よみあげ">🔊</button>
+    <div id="qtext"></div>
+  </div>
+  <div id="stage">
+    <svg id="stageSvg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="tapnote" id="tapnote">どこを タッチしても いいよ</div>
+  </div>
+</section>
+
+<!-- ===== けっか ===== -->
+<section id="result" class="screen">
+  <div class="box">
+    <h3 id="resTitle">おしまい！</h3>
+    <div class="res" id="resBody"></div>
+    <div class="btns">
+      <button class="b-main" id="againBtn">もういちど</button>
+      <button class="b-sub" id="homeBtn">さいしょに もどる</button>
+    </div>
+  </div>
+</section>
+
+<div class="ov" id="quitOv"><div class="box">
+  <h3>やめますか？</h3>
+  <div class="btns">
+    <button class="b-sub" id="quitNo">つづける</button>
+    <button class="b-main" id="quitYes">やめる</button>
+  </div>
+</div></div>
+
+<div class="ov" id="handOv"><div class="box">
+  <h3 id="handTitle">つぎは あお の ばん！</h3>
+  <p>こうたい してね。じゅんびが できたら おしてね。</p>
+  <div class="btns"><button class="b-p1" id="handGo">はじめる</button></div>
+</div></div>
+
+<div id="banner"><span id="bannerTxt"></span></div>
+
+<script>
+'use strict';
+/* =========================================================
+   いまだ！タッチ  ― 「ちゃんと見て押す」タップゲーム 4
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sample = (a, n) => shuffle(a).slice(0, n);
+const rr = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- せってい ---------- */
+const S = {
+  mode: 'solo', diff: 'normal', play: 'q10', speak: false, sound: true,
+  cats: new Set(['meter','guru','signal','num','item'])
+};
+const PLAYERS = [{ name: 'あか', cls: 'p0' }, { name: 'あお', cls: 'p1' }];
+const Q_PER_PLAYER = 10, TIME_LIMIT = 60;
+
+/* むずかしさ ごとの すうち（やさしい＝おたすけ） */
+const DIFF = {
+  easy:   { meterW: .13,  meterV: .42, guruW: 24, guruV: 75,  sigWin: 1.8, sigYellow: false, fake: 0,   numInt: 1.0, numMax: 5, numRandom: false, itemT: 1.2, gap: .25, glow: true,  timeout: 15 },
+  normal: { meterW: .075, meterV: .75, guruW: 13, guruV: 140, sigWin: .95, sigYellow: true,  fake: 0,   numInt: .62, numMax: 9, numRandom: false, itemT: .75, gap: .15, glow: false, timeout: 12 },
+  hard:   { meterW: .045, meterV: 1.2, guruW: 8,  guruV: 230, sigWin: .6,  sigYellow: true,  fake: .3,  numInt: .42, numMax: 9, numRandom: true,  itemT: .5,  gap: .1,  glow: false, timeout: 10 }
+};
+const D = () => DIFF[S.diff];
+
+/* でてきた：つかう え */
+const EMO_GROUPS = [
+  '🍎🍊🍌🍇🍑🍒🍋🍓'.match(/\p{Extended_Pictographic}/gu),
+  '🐶🐱🐰🐘🦒🐼🦁🐵🐻🐷'.match(/\p{Extended_Pictographic}/gu),
+  '🚗🚌🚃🚲🚢🚑🚒🚀'.match(/\p{Extended_Pictographic}/gu),
+  '⚽🎈⭐🌸🍙🍩🎁🔔'.match(/\p{Extended_Pictographic}/gu)
+];
+const EMO_PAIRS = [['🍎','🍅'],['🍊','🍑'],['🐶','🐻'],['🐱','🐯'],['🐟','🐠'],['🚗','🚕'],['⭐','🌟'],['⚽','🏐'],['🍩','🥯'],['🐝','🐞'],['🌷','🌹'],['🚓','🚑']];
+
+/* ---------- ミニゲーム ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const angDiff = (a, b) => { let d = ((a - b) % 360 + 540) % 360 - 180; return Math.abs(d); };
+const polar = (cx, cy, r, deg) => [cx + r * Math.sin(deg * Math.PI / 180), cy - r * Math.cos(deg * Math.PI / 180)];
+function sectorPath(cx, cy, r, a1, a2) {
+  const [x1, y1] = polar(cx, cy, r, a1), [x2, y2] = polar(cx, cy, r, a2);
+  return `M${cx} ${cy} L${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
+}
+const el = id => document.getElementById(id);
+
+/* それぞれ { text, say, svg, start(), update(dt) → けっか|null, tap() → けっか }
+   けっか：{ hit:true/false, perfect:bool, msg } */
+const GAMES = {
+  meter() {
+    const d = D(), c = rr(.22, .78), w = d.meterW;
+    let p = c > .5 ? rr(0, .1) : rr(.9, 1), dir = p < .5 ? 1 : -1;
+    const X = v => 30 + 340 * v;
+    return {
+      text: `<span class="em">みどり</span>に きたら タッチ！`, say: 'みどりに来たら、タッチ！',
+      svg: `<rect x="30" y="128" width="340" height="44" rx="22" fill="#eadcc4"/>
+        <rect id="zone" x="${X(c - w)}" y="128" width="${340 * 2 * w}" height="44" rx="${Math.min(22, 340 * w)}" fill="#9fdcb1"/>
+        <line x1="${X(c)}" y1="122" x2="${X(c)}" y2="178" stroke="#2f9e44" stroke-width="2" stroke-dasharray="4 4"/>
+        <g id="mk"><polygon points="-14,-34 14,-34 0,-12" fill="#2b2b2b"/><rect x="-4" y="-12" width="8" height="70" rx="4" fill="#2b2b2b"/></g>`,
+      start() {},
+      update(dt) {
+        p += dir * d.meterV * dt;
+        if (p > 1) { p = 2 - p; dir = -1; } if (p < 0) { p = -p; dir = 1; }
+        el('mk').setAttribute('transform', `translate(${X(p)} 136)`);
+        if (d.glow) { const ins = Math.abs(p - c) <= w; el('zone').setAttribute('fill', ins ? '#2f9e44' : '#9fdcb1'); }
+        return null;
+      },
+      tap() { const e = Math.abs(p - c); return e <= w ? { hit: true, perfect: e <= w * .35 } : { hit: false, msg: 'ざんねん…' }; }
+    };
+  },
+
+  guru() {
+    const d = D(), tgt = rnd(360), w = d.guruW, sp = d.guruV * (S.diff === 'hard' && Math.random() < .5 ? -1 : 1);
+    let a = (tgt + 150 + rnd(60)) % 360;
+    const [sx, sy] = polar(200, 150, 94, tgt);
+    return {
+      text: `はりが <span class="em">⭐</span>に きたら タッチ！`, say: '針が星に来たら、タッチ！',
+      svg: `<circle cx="200" cy="150" r="118" fill="#fff" stroke="#d6cdbd" stroke-width="4"/>
+        <path id="zone" d="${sectorPath(200, 150, 116, tgt - w, tgt + w)}" fill="#c9ecd3"/>
+        <text x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" font-size="30" text-anchor="middle" dominant-baseline="central" class="emoji">⭐</text>
+        <g id="hand"><line x1="200" y1="150" x2="200" y2="48" stroke="#1c5fd1" stroke-width="9" stroke-linecap="round"/></g>
+        <circle cx="200" cy="150" r="10" fill="#6b6256"/>`,
+      start() {},
+      update(dt) {
+        a = (a + sp * dt + 360) % 360;
+        el('hand').setAttribute('transform', `rotate(${a.toFixed(2)} 200 150)`);
+        if (d.glow) el('zone').setAttribute('fill', angDiff(a, tgt) <= w ? '#2f9e44' : '#c9ecd3');
+        return null;
+      },
+      tap() { const e = angDiff(a, tgt); return e <= w ? { hit: true, perfect: e <= w * .35 } : { hit: false, msg: 'ざんねん…' }; }
+    };
+  },
+
+  signal() {
+    const d = D();
+    let st = 'red', t = 0, dur = rr(1.2, 3.2);
+    const ON = { blue: '#10a37f', yellow: '#f7c31a', red: '#e53935' }, OFF = '#4b4f55';
+    const paint = () => ['blue', 'yellow', 'red'].forEach(k => el('L' + k).setAttribute('fill', (st === k || (k === 'blue' && st === 'green')) ? ON[k] : OFF));
+    return {
+      text: `<span class="em" style="color:#0b8a6b">あお</span>に なったら タッチ！`, say: '青になったら、タッチ！',
+      svg: `<rect x="70" y="160" width="12" height="120" fill="#8a8a8a"/>
+        <rect x="40" y="90" width="320" height="110" rx="26" fill="#2f3337"/>
+        <circle id="Lblue" cx="112" cy="145" r="38" fill="${OFF}"/><circle id="Lyellow" cx="200" cy="145" r="38" fill="${OFF}"/><circle id="Lred" cx="288" cy="145" r="38" fill="${OFF}"/>`,
+      start() { paint(); },
+      update(dt) {
+        t += dt;
+        if (st === 'red' && t >= dur) {
+          t = 0; st = d.sigYellow ? 'yellow' : 'green'; if (st === 'yellow') dur = .6; paint();
+        } else if (st === 'yellow' && t >= dur) {
+          t = 0;
+          if (Math.random() < d.fake) { st = 'red'; dur = rr(.8, 1.8); } else st = 'green';
+          paint();
+        } else if (st === 'green' && t >= d.sigWin) {
+          return { hit: false, msg: 'おそかった…' };
+        }
+        return null;
+      },
+      tap() {
+        if (st !== 'green') return { hit: false, msg: 'はやすぎ！' };
+        return { hit: true, perfect: t <= d.sigWin * .45 };
+      }
+    };
+  },
+
+  num() {
+    const d = D(), max = d.numMax, target = 1 + rnd(max);
+    let cur = ((target + 1 + rnd(Math.max(1, max - 3))) - 1) % max + 1, t = 0;
+    const nextNum = () => {
+      if (d.numRandom) { let n; do { n = 1 + rnd(max); } while (n === cur); return n; }
+      return cur % max + 1;
+    };
+    return {
+      text: `「<span class="em">${target}</span>」で タッチ！`, say: `${target}で、タッチ！`,
+      svg: `<circle id="zone" cx="200" cy="150" r="118" fill="#fff" stroke="#d6cdbd" stroke-width="4"/>
+        <text id="nm" x="200" y="156" font-size="150" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDPGothic,sans-serif" fill="#2b2b2b">${cur}</text>`,
+      start() {},
+      update(dt) {
+        t += dt;
+        if (t >= d.numInt) { t = 0; cur = nextNum(); el('nm').textContent = cur; }
+        if (d.glow) el('zone').setAttribute('fill', cur === target ? '#c9ecd3' : '#fff');
+        return null;
+      },
+      tap() { return cur === target ? { hit: true, perfect: true } : { hit: false, msg: `いまは ${cur}だよ` }; }
+    };
+  },
+
+  item() {
+    const d = D();
+    let target, pool;
+    if (S.diff === 'hard') {
+      const pr = shuffle(pick(EMO_PAIRS)); target = pr[0];
+      const g = pick(EMO_GROUPS).filter(e => e !== target);
+      pool = [pr[1], pr[1], pr[1], ...sample(g, 3)];
+    } else if (S.diff === 'easy') {
+      const gi = rnd(EMO_GROUPS.length); target = pick(EMO_GROUPS[gi]);
+      pool = EMO_GROUPS.filter((_, i) => i !== gi).flat();
+    } else {
+      const g = pick(EMO_GROUPS); target = pick(g); pool = g.filter(e => e !== target);
+    }
+    const before = 2 + rnd(4);
+    const seq = Array.from({ length: before }, () => pick(pool)).concat([target]);
+    let i = -1, t = 0, showing = false;
+    const show = () => { el('it').textContent = showing ? seq[i] : ''; if (d.glow) el('zone').setAttribute('fill', showing && seq[i] === target ? '#c9ecd3' : '#fff'); };
+    return {
+      text: `<span class="emo">${target}</span> が でたら タッチ！`, say: '出たら、タッチ！',
+      svg: `<circle id="zone" cx="200" cy="150" r="118" fill="#fff" stroke="#d6cdbd" stroke-width="4"/>
+        <text id="it" x="200" y="156" font-size="140" text-anchor="middle" dominant-baseline="central" class="emoji"></text>`,
+      start() { t = d.gap; },
+      update(dt) {
+        t += dt;
+        if (!showing && t >= d.gap) { t = 0; i++; showing = true; show(); }
+        else if (showing && t >= d.itemT) {
+          if (seq[i] === target) return { hit: false, msg: 'みのがした…' };
+          t = 0; showing = false; show();
+        }
+        return null;
+      },
+      tap() {
+        if (showing && seq[i] === target) return { hit: true, perfect: t <= d.itemT * .5 };
+        return { hit: false, msg: 'おてつき！' };
+      }
+    };
+  }
+};
+
+const CATS = [
+  { id:'meter',  label:'メーター', icon:'📏' },
+  { id:'guru',   label:'ぐるぐる', icon:'🔄' },
+  { id:'signal', label:'しんごう', icon:'🚥' },
+  { id:'num',    label:'すうじ',   icon:'🔢' },
+  { id:'item',   label:'でてきた', icon:'🍎' }
+];
+
+/* ---------- おと・よみあげ ---------- */
+let AC = null;
+function audioInit() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function tone(seq, type) {
+  if (!S.sound || !AC) return;
+  try {
+    let t = AC.currentTime;
+    for (const [f, d] of seq) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.85;
+    }
+  } catch (e) {}
+}
+const sOK = () => tone([[784, .12], [1047, .22]], 'triangle');
+const sNG = () => tone([[260, .16], [200, .22]], 'square');
+const sEnd = () => tone([[523, .14], [659, .14], [784, .14], [1047, .35]], 'triangle');
+let voiceJa = null;
+function pickVoice() { try { const vs = speechSynthesis.getVoices(); voiceJa = vs.find(v => /ja/i.test(v.lang)) || null; } catch (e) {} }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(t) {
+  if (!('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; if (voiceJa) u.voice = voiceJa; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* ---------- スタート画面 ---------- */
+function load() { try { const d = JSON.parse(localStorage.getItem('imada-set') || '{}'); if (d.cats) { S.cats = new Set(d.cats.filter(c => CATS.some(x => x.id === c))); if (!S.cats.size) S.cats = new Set(CATS.map(c => c.id)); } ['mode','diff','play','speak','sound'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; }); } catch (e) {} }
+function save() { try { localStorage.setItem('imada-set', JSON.stringify({ v:2, mode:S.mode, diff:S.diff, play:S.play, speak:S.speak, sound:S.sound, cats:[...S.cats] })); } catch (e) {} }
+function bestKey() { return [S.diff, S.play, [...S.cats].sort().join('+')].join('|'); }
+function getBest() { try { return JSON.parse(localStorage.getItem('imada-best') || '{}')[bestKey()] || null; } catch (e) { return null; } }
+function setBest(v) { try { const all = JSON.parse(localStorage.getItem('imada-best') || '{}'); all[bestKey()] = v; localStorage.setItem('imada-best', JSON.stringify(all)); } catch (e) {} }
+
+function drawStart() {
+  document.querySelectorAll('.seg').forEach(seg => {
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('sel', S[seg.dataset.key] === b.dataset.v));
+  });
+  $('#chips').innerHTML = CATS.map(c => `<button data-c="${c.id}" class="${S.cats.has(c.id) ? 'sel' : ''}"><span class="emo">${c.icon}</span>${c.label}</button>`).join('');
+  $('#chipnote').textContent = S.cats.size === CATS.length ? 'ぜんぶ まぜて でるよ' : S.cats.size === 1 ? 'この おだいだけ でるよ' : `えらんだ ${S.cats.size}つを まぜて でるよ`;
+  $('#tgSpeak').classList.toggle('sel', S.speak); $('#tgSpeak').textContent = '🔊 おだいを よみあげる：' + (S.speak ? 'オン' : 'オフ');
+  $('#tgSound').classList.toggle('sel', S.sound); $('#tgSound').textContent = '🎵 こうかおん：' + (S.sound ? 'オン' : 'オフ');
+  const b = S.mode === 'solo' ? getBest() : null;
+  $('#bestLine').textContent = b ? (S.play === 'q10' ? `じこベスト：10かいで ${b.score}かい せいこう` : `じこベスト：60びょうで ${b.score}かい せいこう`) : '';
+}
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S[seg.dataset.key] = b.dataset.v; save(); drawStart();
+}));
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.c;
+  if (S.cats.has(id)) { if (S.cats.size > 1) S.cats.delete(id); } else S.cats.add(id);
+  save(); drawStart();
+});
+$('#tgSpeak').onclick = () => { S.speak = !S.speak; save(); drawStart(); };
+$('#tgSound').onclick = () => { S.sound = !S.sound; save(); drawStart(); };
+
+const sPerfect = () => tone([[784, .1], [1047, .1], [1319, .28]], 'triangle');
+/* ---------- ゲーム ---------- */
+let G = null;
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function P() { return G.players[G.cur]; }
+
+function startGame() {
+  audioInit();
+  const np = S.mode === 'duo' ? 2 : 1;
+  G = {
+    players: Array.from({ length: np }, (_, i) => ({ ...PLAYERS[i], score: 0, perfect: 0, asked: 0, time: 0, left: TIME_LIMIT, hist: [] })),
+    cur: 0, r: null, paused: false, over: false, lastCat: null
+  };
+  show('game');
+  if (np === 2 && S.play === 't60') { openHandoff(0); return; }
+  if (np === 2) { showBanner(nextRound); return; }
+  nextRound();
+}
+
+function nextRound() {
+  if (!G || G.over) return;
+  const cats = CATS.filter(c => S.cats.has(c.id));
+  let c = pick(cats);
+  if (cats.length > 1 && c.id === G.lastCat && Math.random() < .7) c = pick(cats.filter(x => x.id !== G.lastCat));
+  G.lastCat = c.id;
+  const g = GAMES[c.id]();
+  G.r = { g, phase: 'ready', t: 0, el: 0 };
+  $('#qtext').innerHTML = g.text;
+  $('#stageSvg').innerHTML = g.svg;
+  g.start();
+  g.update(0);
+  setFb('よーい…', 'ready');
+  drawTop();
+  if (S.speak) speak(g.say);
+}
+
+function setFb(txt, cls) { // けっかは お題の もじの ばしょに だす（え と かさならない）
+  const st = $('#stage');
+  st.classList.toggle('ready', cls === 'ready');
+  $('#tapnote').textContent = cls === 'ready' ? 'よーい…' : 'どこを タッチしても いいよ';
+  if (cls && cls !== 'ready') $('#qtext').innerHTML = `<span class="fbt ${cls}">${txt}</span>`;
+}
+
+function judge(res) {
+  const r = G.r; if (!r || r.phase !== 'run') return;
+  r.phase = 'done'; r.t = 0;
+  const p = P();
+  if (res.hit) {
+    p.score++; if (res.perfect) p.perfect++;
+    setFb(res.perfect ? 'ぴったり！' : 'いいね！', res.perfect ? 'perfect' : 'good');
+    res.perfect ? sPerfect() : sOK();
+  } else {
+    setFb(res.msg || 'ざんねん…', 'miss'); sNG();
+  }
+  r.res = res;
+}
+
+function doTap() {
+  if (!G || G.over || G.paused || !G.r) return;
+  audioInit();
+  if (G.r.phase === 'run') judge(G.r.g.tap());
+}
+$('#stage').addEventListener('pointerdown', e => { e.preventDefault(); doTap(); });
+document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && $('#game').classList.contains('on')) { e.preventDefault(); doTap(); } });
+$('#sayBtn').onclick = e => { e.stopPropagation(); audioInit(); if (G && G.r) speak(G.r.g.say); };
+
+function finishRound() {
+  const p = P(), r = G.r;
+  p.asked++; p.hist.push(r.res && r.res.hit ? (r.res.perfect ? 2 : 1) : 0);
+  G.r = null;
+  const duo = G.players.length === 2;
+  if (S.play === 'q10') {
+    if (G.players.every(pl => pl.asked >= Q_PER_PLAYER)) return endGame();
+    if (duo) { G.cur = 1 - G.cur; showBanner(nextRound); return; }
+    nextRound();
+  } else {
+    if (p.left <= 0) return timeUp();
+    nextRound();
+  }
+}
+
+function drawTop() {
+  const duo = G.players.length === 2, p = P();
+  $('#game').className = 'screen on ' + (duo ? p.cls : '');
+  const tag = $('#ptag');
+  tag.className = 'ptag ' + (duo ? p.cls : 'solo');
+  tag.textContent = duo ? `${p.name} の ばん` : 'ひとり';
+  let h = '';
+  if (S.play === 'q10') {
+    if (duo) {
+      h = G.players.map((pl, i) => `<span class="prog"><span class="who ${pl.cls} ${i === G.cur ? 'act' : ''}">${pl.name}</span>${Math.min(pl.asked + (i === G.cur ? 1 : 0), Q_PER_PLAYER)}/${Q_PER_PLAYER}</span>`).join('');
+    } else {
+      const dots = Array.from({ length: Q_PER_PLAYER }, (_, i) => `<i class="${i < p.asked ? ['done', 'good', 'great'][p.hist[i]] : ''}"></i>`).join('');
+      h = `<span class="prog"><span class="dots">${dots}</span>${Math.min(p.asked + 1, Q_PER_PLAYER)} / ${Q_PER_PLAYER}かい</span>`;
+    }
+  } else {
+    const left = Math.max(0, Math.ceil(p.left));
+    h = `<span class="prog">せいこう ${p.score}</span><span class="timer"><span class="tbar"><b id="tb" class="${p.left <= 10 ? 'low' : ''}" style="width:${p.left / TIME_LIMIT * 100}%"></b></span><span id="tsec">のこり ${left}びょう</span></span>`;
+  }
+  $('#status').innerHTML = h;
+}
+
+function showBanner(after) {
+  G.paused = true; G.r = null;
+  const p = P();
+  $('#qtext').innerHTML = ''; $('#stageSvg').innerHTML = ''; setFb('');
+  drawTop();
+  const b = $('#banner'), t = $('#bannerTxt');
+  t.textContent = `${p.name} の ばん`; t.style.background = p.cls === 'p0' ? 'var(--p0)' : 'var(--p1)';
+  b.classList.add('on');
+  setTimeout(() => { b.classList.remove('on'); if (!G || G.over) return; G.paused = false; after(); }, 900);
+}
+
+function openHandoff(idx) {
+  G.paused = true; G.cur = idx; G.r = null;
+  const p = P();
+  $('#qtext').innerHTML = ''; $('#stageSvg').innerHTML = ''; setFb('');
+  drawTop();
+  $('#handTitle').textContent = idx === 0 ? `さいしょは ${p.name} の ばん！` : `つぎは ${p.name} の ばん！`;
+  $('#handGo').className = idx === 0 ? 'b-p0' : 'b-p1';
+  $('#handOv').classList.add('on');
+}
+$('#handGo').onclick = () => { $('#handOv').classList.remove('on'); audioInit(); G.paused = false; nextRound(); };
+
+function timeUp() {
+  G.r = null; setFb('');
+  if (G.players.length === 2 && G.cur === 0) { sEnd(); openHandoff(1); return; }
+  endGame();
+}
+
+/* じかん（1/30びょうで くぎる） */
+let last = performance.now();
+function loop(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 1 / 30) dt = 1 / 30;
+  if (G && !G.over && !G.paused && !$('#quitOv').classList.contains('on')) {
+    const p = P(), r = G.r;
+    if (r) {
+      r.t += dt;
+      if (r.phase === 'ready' && r.t >= .8) { r.phase = 'run'; r.t = 0; setFb(''); }
+      else if (r.phase === 'run') {
+        if (S.play === 'q10') p.time += dt;
+        const res = r.g.update(dt);
+        if (res) judge(res);
+        else if (r.t >= D().timeout) judge({ hit: false, msg: 'じかん ぎれ' });
+      } else if (r.phase === 'done' && r.t >= 1.0) finishRound();
+    }
+    if (S.play === 't60' && G.r) {
+      p.left -= dt;
+      const tb = $('#tb'), ts = $('#tsec');
+      if (tb) { tb.style.width = Math.max(0, p.left / TIME_LIMIT * 100) + '%'; tb.classList.toggle('low', p.left <= 10); }
+      if (ts) ts.textContent = `のこり ${Math.max(0, Math.ceil(p.left))}びょう`;
+      if (p.left <= 0 && G.r.phase !== 'done') timeUp();
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function stars(p) {
+  if (S.play === 'q10') { const s = p.score >= 9 ? 3 : p.score >= 6 ? 2 : 1; return '<span>' + '★'.repeat(s) + '</span><span class="off">' + '★'.repeat(3 - s) + '</span>'; }
+  const rate = p.asked ? p.score / p.asked : 0;
+  const s = p.score >= 12 && rate >= .8 ? 3 : p.score >= 6 ? 2 : 1;
+  return '<span>' + '★'.repeat(s) + '</span><span class="off">' + '★'.repeat(3 - s) + '</span>';
+}
+
+function endGame() {
+  G.over = true; G.r = null;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  sEnd();
+  const duo = G.players.length === 2;
+  let newBest = false;
+  if (!duo) {
+    const p = G.players[0], b = getBest();
+    if (!b || p.score > b.score || (p.score === b.score && p.perfect > (b.perfect || 0))) { setBest({ score: p.score, perfect: p.perfect }); newBest = true; }
+  }
+  $('#resBody').innerHTML = G.players.map(p => {
+    const big = S.play === 'q10' ? `${p.score}<small> / ${Q_PER_PLAYER}かい せいこう</small>` : `${p.score}<small>かい せいこう</small>`;
+    const det = S.play === 'q10' ? `ぴったり ${p.perfect}かい` : `ぴったり ${p.perfect}かい・ちょうせん ${p.asked}かい`;
+    return `<div class="rcard ${duo ? p.cls : ''}"><div class="nm">${duo ? p.name : 'けっか'}</div><div class="big">${big}</div><div class="stars">${stars(p)}</div><div class="det">${det}</div>${!duo && newBest ? '<div class="newb">じこベスト！</div>' : ''}</div>`;
+  }).join('');
+  let title;
+  if (duo) {
+    const [a, b] = G.players, sa = a.score * 100 + a.perfect, sb = b.score * 100 + b.perfect;
+    title = sa === sb ? 'ひきわけ！ どちらも すごい！' : (sa > sb ? a.name : b.name) + ' の かち！';
+  } else {
+    const p = G.players[0];
+    title = S.play === 'q10' && p.score === Q_PER_PLAYER ? 'ぜんぶ せいこう！' : 'おしまい！ よく がんばったね';
+  }
+  $('#resTitle').textContent = title;
+  show('result');
+}
+
+$('#goBtn').onclick = () => { startGame(); };
+$('#againBtn').onclick = () => { startGame(); };
+$('#homeBtn').onclick = () => { G = null; drawStart(); show('start'); };
+$('#quitBtn').onclick = e => { e.stopPropagation(); if (!G) return; $('#quitOv').classList.add('on'); };
+$('#quitNo').onclick = () => { $('#quitOv').classList.remove('on'); };
+$('#quitYes').onclick = () => { $('#quitOv').classList.remove('on'); $('#handOv').classList.remove('on'); try { speechSynthesis.cancel(); } catch (e) {} if (G) G.over = true; G = null; drawStart(); show('start'); };
+
+load(); drawStart();
+
+/* ---------- テスト用 ---------- */
+window.__G = {
+  get state() { return G; }, S, CATS, GAMES,
+  start(o) { Object.assign(S, o || {}); if (o && o.cats) S.cats = new Set(o.cats); startGame(); },
+  tap: doTap,
+  skipTime(sec) { if (G) P().left -= sec; }
+};
+</script>
+</body>
+</html>
